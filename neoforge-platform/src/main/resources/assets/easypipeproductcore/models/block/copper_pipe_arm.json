@@ -1,0 +1,6 @@
+{
+  "parent": "easypipeproductcore:block/template_pipe_arm",
+  "textures": {
+    "pipe": "easypipeproductcore:block/copper_pipe"
+  }
+}

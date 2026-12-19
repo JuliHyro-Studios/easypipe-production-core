@@ -1,0 +1,299 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "easypipeproductcore:block/copper_pipe_core"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "north": "pipe"
+          },
+          {
+            "north": "export"
+          },
+          {
+            "north": "import"
+          },
+          {
+            "north": "disabled"
+          }
+        ]
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/copper_pipe_arm"
+      }
+    },
+    {
+      "when": {
+        "north": "export"
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/bus_plate_export"
+      }
+    },
+    {
+      "when": {
+        "north": "import"
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/bus_plate_import"
+      }
+    },
+    {
+      "when": {
+        "north": "disabled"
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/bus_plate_disabled"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "east": "pipe"
+          },
+          {
+            "east": "export"
+          },
+          {
+            "east": "import"
+          },
+          {
+            "east": "disabled"
+          }
+        ]
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/copper_pipe_arm",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "export"
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/bus_plate_export",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "import"
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/bus_plate_import",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "disabled"
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/bus_plate_disabled",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "south": "pipe"
+          },
+          {
+            "south": "export"
+          },
+          {
+            "south": "import"
+          },
+          {
+            "south": "disabled"
+          }
+        ]
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/copper_pipe_arm",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "export"
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/bus_plate_export",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "import"
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/bus_plate_import",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "disabled"
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/bus_plate_disabled",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "west": "pipe"
+          },
+          {
+            "west": "export"
+          },
+          {
+            "west": "import"
+          },
+          {
+            "west": "disabled"
+          }
+        ]
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/copper_pipe_arm",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "export"
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/bus_plate_export",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "import"
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/bus_plate_import",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "disabled"
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/bus_plate_disabled",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "up": "pipe"
+          },
+          {
+            "up": "export"
+          },
+          {
+            "up": "import"
+          },
+          {
+            "up": "disabled"
+          }
+        ]
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/copper_pipe_arm",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "export"
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/bus_plate_export",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "import"
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/bus_plate_import",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "disabled"
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/bus_plate_disabled",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "down": "pipe"
+          },
+          {
+            "down": "export"
+          },
+          {
+            "down": "import"
+          },
+          {
+            "down": "disabled"
+          }
+        ]
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/copper_pipe_arm",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "export"
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/bus_plate_export",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "import"
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/bus_plate_import",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "disabled"
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/bus_plate_disabled",
+        "x": 90
+      }
+    }
+  ]
+}

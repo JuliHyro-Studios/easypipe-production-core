@@ -1,0 +1,12 @@
+{
+  "itemGroup.easypipeproductcore": "EasyPipe Production Core",
+  "block.easypipeproductcore.copper_pipe": "Ống Đồng (Copper Pipe)",
+  "block.easypipeproductcore.iron_pipe": "Ống Sắt (Iron Pipe)",
+  "block.easypipeproductcore.gold_pipe": "Ống Vàng (Gold Pipe)",
+  "block.easypipeproductcore.diamond_pipe": "Ống Kim Cương (Diamond Pipe)",
+  "item.easypipeproductcore.storage_bus_upgrade": "Nâng Cấp Storage Bus",
+  "key.categories.easypipeproductcore": "EasyPipe Production Core",
+  "key.easypipeproductcore.inspect": "Xem chỉ số Ống / Bus (+ Chuột phải)",
+  "key.easypipeproductcore.inspect_network": "Xem toàn bộ mạng ống (+ phím Xem + Chuột phải)",
+  "key.easypipeproductcore.toggle_bus": "Đổi chế độ Storage Bus (+ Chuột phải)"
+}

@@ -1,0 +1,12 @@
+{
+  "itemGroup.easypipeproductcore": "EasyPipe Production Core",
+  "block.easypipeproductcore.copper_pipe": "Copper Pipe",
+  "block.easypipeproductcore.iron_pipe": "Iron Pipe",
+  "block.easypipeproductcore.gold_pipe": "Gold Pipe",
+  "block.easypipeproductcore.diamond_pipe": "Diamond Pipe",
+  "item.easypipeproductcore.storage_bus_upgrade": "Storage Bus Upgrade",
+  "key.categories.easypipeproductcore": "EasyPipe Production Core",
+  "key.easypipeproductcore.inspect": "Inspect Pipe / Bus (+ Right-Click)",
+  "key.easypipeproductcore.inspect_network": "Network Inspect Modifier (+ Inspect + Right-Click)",
+  "key.easypipeproductcore.toggle_bus": "Toggle Storage Bus Mode (+ Right-Click)"
+}
