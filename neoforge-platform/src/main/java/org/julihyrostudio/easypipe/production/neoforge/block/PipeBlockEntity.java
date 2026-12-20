@@ -2,6 +2,7 @@ package org.julihyrostudio.easypipe.production.neoforge.block;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -13,7 +14,9 @@ import org.julihyrostudio.easypipe.production.api.attr.PortAttributes;
 import org.julihyrostudio.easypipe.production.api.math.PipeDir;
 import org.julihyrostudio.easypipe.production.api.model.FaceState;
 import org.julihyrostudio.easypipe.production.api.model.PipeTier;
+import org.julihyrostudio.easypipe.production.mc1211.Mc1211Converters;
 import org.julihyrostudio.easypipe.production.mc1211.Mc1211WorldPort;
+import org.julihyrostudio.easypipe.production.neoforge.EasyPipeNeoForge;
 import org.julihyrostudio.easypipe.production.neoforge.registry.ModBlockEntities;
 
 import java.util.EnumMap;
@@ -165,6 +168,18 @@ public final class PipeBlockEntity extends BlockEntity implements Mc1211WorldPor
 
     public Map<PipeDir, FaceState> allFaceStates() {
         return Map.copyOf(faceStates);
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level instanceof ServerLevel serverLevel) {
+            EasyPipeNeoForge.NETWORK_MANAGER.markDirty(
+                    serverLevel.dimension().location().toString(),
+                    Mc1211Converters.toPipePos(worldPosition),
+                    new Mc1211WorldPort(serverLevel)
+            );
+        }
     }
 
     private void syncToClient() {

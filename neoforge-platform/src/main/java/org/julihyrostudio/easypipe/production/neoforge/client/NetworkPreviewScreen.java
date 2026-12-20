@@ -45,6 +45,7 @@ import org.julihyrostudio.easypipe.production.api.preview.PreviewAction;
 import org.julihyrostudio.easypipe.production.api.preview.PreviewActionHandler;
 import org.julihyrostudio.easypipe.production.neoforge.block.EasyPipeBlock;
 import org.julihyrostudio.easypipe.production.neoforge.block.FaceStateProperty;
+import org.julihyrostudio.easypipe.production.neoforge.block.StorageBusBlock;
 import org.julihyrostudio.easypipe.production.neoforge.network.ModNetwork;
 import org.julihyrostudio.easypipe.production.neoforge.registry.ModItems;
 import org.julihyrostudio.easypipe.production.shared.hitbox.PipeHitboxResolver;
@@ -97,7 +98,8 @@ public final class NetworkPreviewScreen extends Screen {
             int maxLevel,
             int upgrades,
             int priority,
-            List<PreviewAction> actions
+            List<PreviewAction> actions,
+            boolean storageBus
     ) {
         boolean isBus() {
             return busDir != null;
@@ -215,7 +217,8 @@ public final class NetworkPreviewScreen extends Screen {
                     PipeAttributes.MAX_LEVEL,
                     n.pipeUpgrades(),
                     0,
-                    n.actions()
+                    n.actions(),
+                    n.blockId().endsWith(":storage_bus")
             ));
 
             for (PipeDir dir : PipeDir.values()) {
@@ -251,12 +254,16 @@ public final class NetworkPreviewScreen extends Screen {
                         PortAttributes.MAX_LEVEL,
                         b.upgrades(),
                         b.priority(),
-                        actions
+                        actions,
+                        n.blockId().endsWith(":storage_bus")
                 ));
             }
         }
 
         for (ContainerPreview c : snapshot.containers()) {
+            if (c.structureId() != null && c.structureId().startsWith("sb:")) {
+                continue;
+            }
             for (ContainerPart part : c.parts()) {
                 PipePos p = part.pos();
                 minX = Math.min(minX, p.x()); maxX = Math.max(maxX, p.x() + 1);
@@ -499,6 +506,11 @@ public final class NetworkPreviewScreen extends Screen {
                         bs = bs.setValue(EasyPipeBlock.propertyFor(d), FaceStateProperty.fromApi(b.state()));
                     }
                 }
+            } else if (block instanceof StorageBusBlock) {
+                ContainerPreview sbEntry = findStorageBusPreview(n.pos());
+                if (sbEntry != null && !sbEntry.parts().isEmpty()) {
+                    bs = applyStateProperties(bs, sbEntry.parts().get(0).stateProperties());
+                }
             }
             ps.pushPose();
             ps.translate(n.pos().x(), n.pos().y(), n.pos().z());
@@ -507,6 +519,9 @@ public final class NetworkPreviewScreen extends Screen {
         }
 
         for (ContainerPreview c : snapshot.containers()) {
+            if (c.structureId() != null && c.structureId().startsWith("sb:")) {
+                continue;
+            }
             for (ContainerPart part : c.parts()) {
                 ResourceLocation id = ResourceLocation.tryParse(part.blockId());
                 if (id == null) {
@@ -632,6 +647,9 @@ public final class NetworkPreviewScreen extends Screen {
         }
 
         for (ContainerPreview c : snapshot.containers()) {
+            if (c.structureId() != null && c.structureId().startsWith("sb:")) {
+                continue;
+            }
             for (ContainerPart part : c.parts()) {
                 double[] proj = projectPoint(part.pos().x() + 0.5, part.pos().y() + 0.5, part.pos().z() + 0.5, cx, cy, rot);
                 double dx = mouseX - proj[0];
@@ -767,8 +785,30 @@ public final class NetworkPreviewScreen extends Screen {
                     () -> ModNetwork.sendRetrieveUpgrade(bp, sel.busDir(), true));
             curY += 21;
 
+            if (sel.storageBus()) {
+                gg.fill(dx, curY, dx + innerW, curY + 1, 0xFF334155);
+                curY += 4;
+                ContainerPreview sbInfo = findStorageBusPreview(sel.pipePos());
+                String sbStatus = sbInfo != null && sbInfo.displayName() != null && !sbInfo.displayName().isEmpty()
+                        ? sbInfo.displayName()
+                        : "Storage Bus · Filter: None";
+                gg.drawString(font, fitText(sbStatus, innerW), dx, curY, 0xFF34D399, false);
+                curY += 11;
+                int fGap = 4;
+                int fw1 = Math.max(44, (innerW - fGap * 2) / 3);
+                drawActionBtn(gg, dx, curY, fw1, 16, "SET FILTER", false, 0xFF10B981, mouseX, mouseY,
+                        () -> ModNetwork.sendInstallFilterFromInventory(bp));
+                drawActionBtn(gg, dx + fw1 + fGap, curY, fw1, 16, "EJECT", false, 0xFFF59E0B, mouseX, mouseY,
+                        () -> ModNetwork.sendEjectFilterCard(bp));
+                drawActionBtn(gg, dx + (fw1 + fGap) * 2, curY, innerW - (fw1 + fGap) * 2, 16, "RS MODE", false, 0xFF38BDF8, mouseX, mouseY,
+                        () -> ModNetwork.sendCycleRedstoneMode(bp));
+                curY += 20;
+            }
+
             List<FormattedCharSequence> hintLines = font.split(
-                    Component.literal("Click an upgrade in your bag below to apply, or click a slot above to retrieve 1."),
+                    Component.literal(sel.storageBus()
+                            ? "Click Upgrade or Filter Card in your bag below to plug directly into this Storage Bus."
+                            : "Click an upgrade in your bag below to apply, or click a slot above to retrieve 1."),
                     innerW
             );
             for (int i = 0; i < Math.min(2, hintLines.size()); i++) {
@@ -791,7 +831,7 @@ public final class NetworkPreviewScreen extends Screen {
         Inventory inv = mc.player.getInventory();
         gg.fill(invBoxX, invBoxY, invBoxX + invBoxW, invBoxY + invBoxH, 0xFF0B1120);
         gg.renderOutline(invBoxX, invBoxY, invBoxW, invBoxH, 0xFF334155);
-        gg.drawString(font, fitText("INVENTORY (Click Upgrade item to apply)", invBoxW - 12), invBoxX + 6, invBoxY + 3, 0xFF94A3B8, false);
+        gg.drawString(font, fitText("INVENTORY (Click Upgrade or Filter Card to apply)", invBoxW - 12), invBoxX + 6, invBoxY + 3, 0xFF94A3B8, false);
 
         RowEntry sel = (selectedRow >= 0 && selectedRow < rows.size()) ? rows.get(selectedRow) : null;
 
@@ -809,18 +849,35 @@ public final class NetworkPreviewScreen extends Screen {
 
     private void drawInvSlot(GuiGraphics gg, ItemStack stack, int x, int y, int mx, int my, RowEntry sel) {
         boolean isUpgrade = !stack.isEmpty() && stack.is(ModItems.STORAGE_BUS_UPGRADE.get());
+        boolean isFilter = !stack.isEmpty() && stack.is(ModItems.FILTER_CARD.get());
         boolean hover = inRect(mx, my, x, y, invSlotSize - 1, invSlotSize - 1);
+        int border = isUpgrade ? 0xFF38BDF8 : (isFilter ? 0xFF10B981 : 0xFF334155);
         gg.fill(x, y, x + invSlotSize - 1, y + invSlotSize - 1, hover ? 0xFF1E3A5F : 0xFF111827);
-        gg.renderOutline(x, y, invSlotSize - 1, invSlotSize - 1, isUpgrade ? 0xFF38BDF8 : 0xFF334155);
+        gg.renderOutline(x, y, invSlotSize - 1, invSlotSize - 1, border);
         if (!stack.isEmpty()) {
             gg.renderItem(stack, x + 1, y + 1);
             gg.renderItemDecorations(font, stack, x + 1, y + 1);
-            if (isUpgrade && sel != null) {
+            if (sel != null) {
                 BlockPos bp = new BlockPos(sel.pipePos().x(), sel.pipePos().y(), sel.pipePos().z());
-                clickButtons.add(new ClickButton(x, y, invSlotSize - 1, invSlotSize - 1,
-                        () -> ModNetwork.sendUpgradeFromInventory(bp, sel.busDir(), 1)));
+                if (isUpgrade) {
+                    clickButtons.add(new ClickButton(x, y, invSlotSize - 1, invSlotSize - 1,
+                            () -> ModNetwork.sendUpgradeFromInventory(bp, sel.busDir(), 1)));
+                } else if (isFilter && sel.storageBus()) {
+                    clickButtons.add(new ClickButton(x, y, invSlotSize - 1, invSlotSize - 1,
+                            () -> ModNetwork.sendInstallFilterFromInventory(bp)));
+                }
             }
         }
+    }
+
+    private ContainerPreview findStorageBusPreview(PipePos pos) {
+        String key = "sb:" + pos.x() + "," + pos.y() + "," + pos.z();
+        for (ContainerPreview c : snapshot.containers()) {
+            if (key.equals(c.structureId())) {
+                return c;
+            }
+        }
+        return null;
     }
 
     // =========================================================================

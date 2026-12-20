@@ -167,7 +167,10 @@ public final class PipeNetwork {
         releaseReservation(targetKey, bundle.stack().count());
 
         PipeItemStack remaining = bundle.stack();
-        if (world.isPipe(bundle.targetPos()) && world.getFaceState(bundle.targetPos(), bundle.targetDir()) == FaceState.IMPORT) {
+        if (world.isPipe(bundle.targetPos())
+                && world.getFaceState(bundle.targetPos(), bundle.targetDir()) == FaceState.IMPORT
+                && world.isPortActive(bundle.targetPos(), bundle.targetDir())
+                && world.acceptsItem(bundle.targetPos(), bundle.targetDir(), remaining)) {
             PipePos containerPos = bundle.targetPos().offset(bundle.targetDir());
             Optional<ItemContainerPort> optPort = world.resolveContainer(containerPos, bundle.targetDir().opposite());
             if (optPort.isPresent()) {
@@ -309,6 +312,9 @@ public final class PipeNetwork {
                 if (world.getFaceState(pipePos, dir) != FaceState.EXPORT) {
                     continue;
                 }
+                if (!world.isPortActive(pipePos, dir)) {
+                    continue;
+                }
                 PortKey exportKey = new PortKey(pipePos, dir);
                 PortAttributes portAttrs = world.getPortAttributes(pipePos, dir);
                 long lastExport = exportCooldowns.getOrDefault(exportKey, Long.MIN_VALUE / 2);
@@ -323,7 +329,7 @@ public final class PipeNetwork {
                 }
                 ItemContainerPort src = optSrc.get();
                 int batchLimit = Math.min(portAttrs.maxTransferCount(), pipeAttrs.maxBundleSize());
-                PipeItemStack peek = src.extract(batchLimit, true);
+                PipeItemStack peek = src.extractMatching(batchLimit, true, s -> world.acceptsItem(pipePos, dir, s));
                 if (peek.isEmpty()) {
                     continue;
                 }
@@ -342,7 +348,7 @@ public final class PipeNetwork {
                 for (AllocationPlan plan : plans) {
                     totalPlanned += plan.amount();
                 }
-                PipeItemStack extracted = src.extract(totalPlanned, false);
+                PipeItemStack extracted = src.extractMatching(totalPlanned, false, s -> s.itemId().equals(peek.itemId()) && world.acceptsItem(pipePos, dir, s));
                 if (extracted.isEmpty()) {
                     continue;
                 }
@@ -399,6 +405,9 @@ public final class PipeNetwork {
             }
             for (PipeDir dir : PipeDir.values()) {
                 if (world.getFaceState(pos, dir) != FaceState.IMPORT) {
+                    continue;
+                }
+                if (!world.isPortActive(pos, dir) || !world.acceptsItem(pos, dir, sample)) {
                     continue;
                 }
                 PortKey key = new PortKey(pos, dir);

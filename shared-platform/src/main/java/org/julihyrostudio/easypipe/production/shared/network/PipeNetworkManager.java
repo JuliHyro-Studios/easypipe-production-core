@@ -29,6 +29,10 @@ public final class PipeNetworkManager {
             nets.add(target);
         }
         target.rebuildMembers(pos, world);
+        // Any topology or bus-mode edit unfreezes a stale SHUTDOWN so changes take effect immediately
+        if (target.isShutdown()) {
+            target.setShutdown(false, "");
+        }
         if (target.members().isEmpty()) {
             target.releaseAllTickets(world.chunkTickets());
             nets.remove(target);

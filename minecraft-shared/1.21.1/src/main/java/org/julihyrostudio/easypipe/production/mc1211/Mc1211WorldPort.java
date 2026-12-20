@@ -26,6 +26,14 @@ public final class Mc1211WorldPort implements McWorldPort {
         FaceState getFaceState(PipeDir dir);
 
         PortAttributes getPortAttributes(PipeDir dir);
+
+        default boolean isPortActive(PipeDir dir) {
+            return true;
+        }
+
+        default boolean acceptsItem(PipeDir dir, PipeItemStack stack) {
+            return true;
+        }
     }
 
     private final Level level;
@@ -97,6 +105,24 @@ public final class Mc1211WorldPort implements McWorldPort {
             return access.getPortAttributes(dir);
         }
         return PortAttributes.DEFAULT_BUS;
+    }
+
+    @Override
+    public boolean isPortActive(PipePos pos, PipeDir dir) {
+        BlockEntity be = level.getBlockEntity(Mc1211Converters.toMcPos(pos));
+        if (be instanceof PipeNodeAccess access) {
+            return access.isPortActive(dir);
+        }
+        return true;
+    }
+
+    @Override
+    public boolean acceptsItem(PipePos pos, PipeDir dir, PipeItemStack stack) {
+        BlockEntity be = level.getBlockEntity(Mc1211Converters.toMcPos(pos));
+        if (be instanceof PipeNodeAccess access) {
+            return access.acceptsItem(dir, stack);
+        }
+        return true;
     }
 
     @Override

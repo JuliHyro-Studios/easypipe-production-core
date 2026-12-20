@@ -1,0 +1,319 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/storage_bus_plate"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "facing": "north"
+          },
+          {
+            "OR": [
+              {
+                "arm_north": "true"
+              },
+              {
+                "arm_south": "true"
+              },
+              {
+                "arm_west": "true"
+              },
+              {
+                "arm_east": "true"
+              },
+              {
+                "arm_up": "true"
+              },
+              {
+                "arm_down": "true"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/storage_bus_stem"
+      }
+    },
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/storage_bus_plate",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "facing": "south"
+          },
+          {
+            "OR": [
+              {
+                "arm_north": "true"
+              },
+              {
+                "arm_south": "true"
+              },
+              {
+                "arm_west": "true"
+              },
+              {
+                "arm_east": "true"
+              },
+              {
+                "arm_up": "true"
+              },
+              {
+                "arm_down": "true"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/storage_bus_stem",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/storage_bus_plate",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "facing": "west"
+          },
+          {
+            "OR": [
+              {
+                "arm_north": "true"
+              },
+              {
+                "arm_south": "true"
+              },
+              {
+                "arm_west": "true"
+              },
+              {
+                "arm_east": "true"
+              },
+              {
+                "arm_up": "true"
+              },
+              {
+                "arm_down": "true"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/storage_bus_stem",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/storage_bus_plate",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "facing": "east"
+          },
+          {
+            "OR": [
+              {
+                "arm_north": "true"
+              },
+              {
+                "arm_south": "true"
+              },
+              {
+                "arm_west": "true"
+              },
+              {
+                "arm_east": "true"
+              },
+              {
+                "arm_up": "true"
+              },
+              {
+                "arm_down": "true"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/storage_bus_stem",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up"
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/storage_bus_plate",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "facing": "up"
+          },
+          {
+            "OR": [
+              {
+                "arm_north": "true"
+              },
+              {
+                "arm_south": "true"
+              },
+              {
+                "arm_west": "true"
+              },
+              {
+                "arm_east": "true"
+              },
+              {
+                "arm_up": "true"
+              },
+              {
+                "arm_down": "true"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/storage_bus_stem",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "down"
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/storage_bus_plate",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "facing": "down"
+          },
+          {
+            "OR": [
+              {
+                "arm_north": "true"
+              },
+              {
+                "arm_south": "true"
+              },
+              {
+                "arm_west": "true"
+              },
+              {
+                "arm_east": "true"
+              },
+              {
+                "arm_up": "true"
+              },
+              {
+                "arm_down": "true"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/storage_bus_stem",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "arm_north": "true"
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/storage_bus_arm_part"
+      }
+    },
+    {
+      "when": {
+        "arm_south": "true"
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/storage_bus_arm_part",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "arm_west": "true"
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/storage_bus_arm_part",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "arm_east": "true"
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/storage_bus_arm_part",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "arm_up": "true"
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/storage_bus_arm_part",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "arm_down": "true"
+      },
+      "apply": {
+        "model": "easypipeproductcore:block/storage_bus_arm_part",
+        "x": 90
+      }
+    }
+  ]
+}

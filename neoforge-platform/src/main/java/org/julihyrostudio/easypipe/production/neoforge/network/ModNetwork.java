@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
@@ -37,13 +38,21 @@ import org.julihyrostudio.easypipe.production.api.preview.NetworkPreviewProvider
 import org.julihyrostudio.easypipe.production.api.preview.PreviewAction;
 import org.julihyrostudio.easypipe.production.neoforge.registry.ModItems;
 import org.julihyrostudio.easypipe.production.shared.network.NetworkDeadlockDetector;
+import org.julihyrostudio.easypipe.production.shared.network.NetworkDiagnosticsV6;
 import org.julihyrostudio.easypipe.production.shared.network.NetworkLogManager;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import org.julihyrostudio.easypipe.production.api.bus.RedstoneMode;
+import org.julihyrostudio.easypipe.production.api.filter.FilterCardData;
+import org.julihyrostudio.easypipe.production.neoforge.registry.ModDataComponents;
 import org.julihyrostudio.easypipe.production.mc1211.Mc1211Converters;
 import org.julihyrostudio.easypipe.production.mc1211.Mc1211WorldPort;
 import org.julihyrostudio.easypipe.production.neoforge.EasyPipeNeoForge;
 import org.julihyrostudio.easypipe.production.neoforge.block.EasyPipeBlock;
 import org.julihyrostudio.easypipe.production.neoforge.block.FaceStateProperty;
+import org.julihyrostudio.easypipe.production.neoforge.block.StorageBusBlockEntity;
 import org.julihyrostudio.easypipe.production.neoforge.block.PipeBlockEntity;
 import org.julihyrostudio.easypipe.production.neoforge.client.ClientBundleTracker;
 import org.julihyrostudio.easypipe.production.neoforge.client.EasyPipeClientPreviewApi;
@@ -443,6 +452,11 @@ public final class ModNetwork {
                 PipeActionPayload.STREAM_CODEC,
                 ModNetwork::handleServerAction
         );
+        registrar.playToServer(
+                FilterCommitPayload.TYPE,
+                FilterCommitPayload.STREAM_CODEC,
+                ModNetwork::handleCommitFilterCard
+        );
     }
 
     private static void handleClientBundle(BundleSyncPayload payload, IPayloadContext context) {
@@ -462,14 +476,70 @@ public final class ModNetwork {
 
         List<SnapshotNodeEntry> nodes = new ArrayList<>();
         Map<String, SnapshotContainerEntry> containersById = new LinkedHashMap<>();
+        Set<BlockPos> seenStorageBuses = new HashSet<>();
+        List<DeadlockIssue> extraBusIssues = new ArrayList<>();
 
         for (PipePos mp : members) {
             BlockPos bp = Mc1211Converters.toMcPos(mp);
-            if (!level.isLoaded(bp) || !(level.getBlockEntity(bp) instanceof PipeBlockEntity be)) {
+            if (!level.isLoaded(bp)) {
                 continue;
             }
+            BlockEntity rawBe = level.getBlockEntity(bp);
             BlockState bs = level.getBlockState(bp);
             String blockId = BuiltInRegistries.BLOCK.getKey(bs.getBlock()).toString();
+
+            if (rawBe instanceof StorageBusBlockEntity sbBe) {
+                PipeDir facingDir = sbBe.facingPipeDir();
+                PortAttributes portAttr = sbBe.portAttributes();
+                Map<PipeDir, SnapshotBusEntry> faces = new EnumMap<>(PipeDir.class);
+                for (PipeDir dir : PipeDir.values()) {
+                    FaceState st = sbBe.getFaceState(dir);
+                    if (dir == facingDir) {
+                        faces.put(dir, new SnapshotBusEntry(
+                                st, portAttr.level(), portAttr.transferIntervalTicks(),
+                                portAttr.maxTransferCount(), portAttr.priority(), sbBe.busUpgrades()
+                        ));
+                    } else {
+                        faces.put(dir, new SnapshotBusEntry(st, 1, 20, 4, 0, 0));
+                    }
+                }
+                PipeAttributes pAttr = sbBe.getPipeAttributes();
+                nodes.add(new SnapshotNodeEntry(
+                        mp, blockId, pAttr.tier(), pAttr.level(), pAttr.blocksPerTick(),
+                        pAttr.maxBundleSize(), 0, faces
+                ));
+
+                if (seenStorageBuses.add(bp.immutable())) {
+                    String filterTag = sbBe.filterData() != null
+                            ? " · Filter: " + sbBe.filterData().name() + " (" + sbBe.filterData().mode().name() + ")"
+                            : " · Filter: None";
+                    String sbLabel = String.format(Locale.ROOT, "Storage Bus [%s · RS:%s]%s",
+                            sbBe.mode().name(), sbBe.redstoneMode().name(), filterTag);
+                    String sid = "sb:" + bp.getX() + "," + bp.getY() + "," + bp.getZ();
+                    containersById.putIfAbsent(sid, new SnapshotContainerEntry(
+                            sid, sbLabel, 0xFF38BDF8,
+                            List.of(new SnapshotContainerPart(mp, blockId, extractStateProperties(bs)))
+                    ));
+                    extraBusIssues.addAll(NetworkDiagnosticsV6.analyzeFilterAndRedstone(
+                            mp, sbBe.filterData(), sbBe.isRedstoneActive()
+                    ));
+                }
+
+                // Also capture the container attached to the Storage Bus facing side
+                BlockPos targetMcPos = bp.relative(sbBe.facingMcDir());
+                if (level.isLoaded(targetMcPos) && !(level.getBlockEntity(targetMcPos) instanceof StorageBusBlockEntity)) {
+                    BlockState cState = level.getBlockState(targetMcPos);
+                    if (!cState.isAir() && level.getBlockEntity(targetMcPos) != null) {
+                        SnapshotContainerEntry entry = captureContainerStructure(level, targetMcPos, cState);
+                        containersById.putIfAbsent(entry.structureId(), entry);
+                    }
+                }
+                continue;
+            }
+
+            if (!(rawBe instanceof PipeBlockEntity be)) {
+                continue;
+            }
             PipeAttributes pAttr = be.getPipeAttributes();
             Map<PipeDir, SnapshotBusEntry> faces = new EnumMap<>(PipeDir.class);
 
@@ -480,15 +550,6 @@ public final class ModNetwork {
                         st, portAttr.level(), portAttr.transferIntervalTicks(),
                         portAttr.maxTransferCount(), portAttr.priority(), be.getBusUpgrades(dir)
                 ));
-                if (st.isContainerBus()) {
-                    PipePos cp = mp.offset(dir);
-                    BlockPos cbp = Mc1211Converters.toMcPos(cp);
-                    if (level.isLoaded(cbp)) {
-                        BlockState cState = level.getBlockState(cbp);
-                        SnapshotContainerEntry entry = captureContainerStructure(level, cbp, cState);
-                        containersById.putIfAbsent(entry.structureId(), entry);
-                    }
-                }
             }
 
             nodes.add(new SnapshotNodeEntry(
@@ -518,7 +579,9 @@ public final class ModNetwork {
             apiContainers.add(new ContainerPreview(c.structureId, apiParts, c.displayName, c.accentColor));
         }
 
-        List<DeadlockIssue> issues = NetworkDeadlockDetector.analyze(apiNodes, apiContainers, stats.activeBundles(), stats.backpressured());
+        List<DeadlockIssue> issues = new ArrayList<>(NetworkDeadlockDetector.analyze(apiNodes, apiContainers, stats.activeBundles(), stats.backpressured()));
+        issues.addAll(NetworkDiagnosticsV6.analyzeWeakestLink(apiNodes));
+        issues.addAll(extraBusIssues);
         String logKey = computeNetworkLogKey(worldKey, members, origin);
         DeadlockIssue deadlockIssue = null;
         for (DeadlockIssue issue : issues) {
@@ -608,7 +671,15 @@ public final class ModNetwork {
             }
             ServerLevel level = player.serverLevel();
             BlockPos pos = payload.pos();
-            if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof PipeBlockEntity be)) {
+            if (!level.isLoaded(pos)) {
+                return;
+            }
+            BlockEntity targetBe = level.getBlockEntity(pos);
+            if (targetBe instanceof StorageBusBlockEntity sbBe) {
+                handleStorageBusAction(player, level, pos, sbBe, payload);
+                return;
+            }
+            if (!(targetBe instanceof PipeBlockEntity be)) {
                 return;
             }
             PipeDir face = null;
@@ -733,6 +804,192 @@ public final class ModNetwork {
         });
     }
 
+    private static void handleStorageBusAction(
+            ServerPlayer player,
+            ServerLevel level,
+            BlockPos pos,
+            StorageBusBlockEntity sbBe,
+            PipeActionPayload payload
+    ) {
+        switch (payload.action()) {
+            case "INSPECT_NETWORK", "REFRESH_PREVIEW" -> PacketDistributor.sendToPlayer(player, buildSnapshot(level, pos));
+            case "INSPECT_NODE" -> {
+                PortAttributes attr = sbBe.portAttributes();
+                String filterName = sbBe.filterData() != null ? sbBe.filterData().name() : "None";
+                player.displayClientMessage(Component.literal(String.format(
+                        Locale.ROOT,
+                        "Storage Bus %s | RS:%s | Filter:%s | Lv.%d/%d | %dt | Batch %d | Prio %d",
+                        sbBe.mode().name(), sbBe.redstoneMode().name(), filterName,
+                        attr.level(), PortAttributes.MAX_LEVEL,
+                        attr.transferIntervalTicks(), attr.maxTransferCount(), attr.priority()
+                )), true);
+            }
+            case "TOGGLE_BUS" -> {
+                FaceState next = sbBe.mode().nextBusMode();
+                sbBe.setMode(next);
+                EasyPipeNeoForge.NETWORK_MANAGER.markDirty(
+                        level.dimension().location().toString(),
+                        Mc1211Converters.toPipePos(pos),
+                        new Mc1211WorldPort(level)
+                );
+                PacketDistributor.sendToPlayer(player, buildSnapshot(level, pos));
+            }
+            case "SET_BUS_MODE" -> {
+                FaceState target;
+                try {
+                    target = FaceState.valueOf(payload.extra());
+                } catch (IllegalArgumentException ignored) {
+                    return;
+                }
+                if (!target.isContainerBus()) {
+                    return;
+                }
+                sbBe.setMode(target);
+                EasyPipeNeoForge.NETWORK_MANAGER.markDirty(
+                        level.dimension().location().toString(),
+                        Mc1211Converters.toPipePos(pos),
+                        new Mc1211WorldPort(level)
+                );
+                logForPos(level, pos, DeadlockIssue.Severity.INFO, "CONFIG",
+                        String.format(Locale.ROOT, "Storage Bus (%d,%d,%d) -> %s", pos.getX(), pos.getY(), pos.getZ(), target.name()));
+                PacketDistributor.sendToPlayer(player, buildSnapshot(level, pos));
+            }
+            case "SET_BUS_PRIORITY" -> {
+                int delta;
+                try {
+                    delta = Integer.parseInt(payload.extra());
+                } catch (NumberFormatException ignored) {
+                    return;
+                }
+                int next = sbBe.adjustPriority(delta);
+                logForPos(level, pos, DeadlockIssue.Severity.INFO, "CONFIG",
+                        String.format(Locale.ROOT, "Storage Bus (%d,%d,%d) priority -> %d", pos.getX(), pos.getY(), pos.getZ(), next));
+                PacketDistributor.sendToPlayer(player, buildSnapshot(level, pos));
+            }
+            case "CYCLE_REDSTONE_MODE" -> {
+                RedstoneMode next = sbBe.redstoneMode().next();
+                sbBe.setRedstoneMode(next);
+                logForPos(level, pos, DeadlockIssue.Severity.INFO, "CONFIG",
+                        String.format(Locale.ROOT, "Storage Bus (%d,%d,%d) redstone -> %s", pos.getX(), pos.getY(), pos.getZ(), next.name()));
+                PacketDistributor.sendToPlayer(player, buildSnapshot(level, pos));
+            }
+            case "INSTALL_FILTER_FROM_INVENTORY" -> {
+                ItemStack found = findConfiguredFilterCard(player);
+                if (found.isEmpty()) {
+                    player.displayClientMessage(Component.literal("§cNo configured Filter Card found in your inventory."), true);
+                    PacketDistributor.sendToPlayer(player, buildSnapshot(level, pos));
+                    return;
+                }
+                FilterCardData data = found.get(ModDataComponents.FILTER_DATA.get());
+                if (data == null) {
+                    return;
+                }
+                FilterCardData prev = sbBe.filterData();
+                sbBe.setFilterData(data);
+                found.shrink(1);
+                if (prev != null) {
+                    ItemStack oldCard = new ItemStack(ModItems.FILTER_CARD.get(), 1);
+                    oldCard.set(ModDataComponents.FILTER_DATA.get(), prev);
+                    if (!player.getInventory().add(oldCard)) {
+                        player.drop(oldCard, false);
+                    }
+                }
+                player.getInventory().setChanged();
+                player.containerMenu.broadcastChanges();
+                player.inventoryMenu.broadcastChanges();
+                playCardTing(player);
+                logForPos(level, pos, DeadlockIssue.Severity.INFO, "FILTER",
+                        String.format(Locale.ROOT, "Installed Filter Card '%s' on Storage Bus (%d,%d,%d)", data.name(), pos.getX(), pos.getY(), pos.getZ()));
+                PacketDistributor.sendToPlayer(player, buildSnapshot(level, pos));
+            }
+            case "EJECT_FILTER_CARD" -> {
+                FilterCardData prev = sbBe.filterData();
+                if (prev != null) {
+                    sbBe.setFilterData(null);
+                    ItemStack oldCard = new ItemStack(ModItems.FILTER_CARD.get(), 1);
+                    oldCard.set(ModDataComponents.FILTER_DATA.get(), prev);
+                    if (!player.getInventory().add(oldCard)) {
+                        player.drop(oldCard, false);
+                    }
+                    player.getInventory().setChanged();
+                    player.containerMenu.broadcastChanges();
+                    player.inventoryMenu.broadcastChanges();
+                    level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.6F, 1.0F);
+                    logForPos(level, pos, DeadlockIssue.Severity.INFO, "FILTER",
+                            String.format(Locale.ROOT, "Ejected Filter Card '%s' from Storage Bus (%d,%d,%d)", prev.name(), pos.getX(), pos.getY(), pos.getZ()));
+                }
+                PacketDistributor.sendToPlayer(player, buildSnapshot(level, pos));
+            }
+            case "UPGRADE_FROM_INVENTORY" -> {
+                int maxWanted = 1;
+                try {
+                    maxWanted = Math.max(1, Math.min(5, Integer.parseInt(payload.extra())));
+                } catch (NumberFormatException ignored) {
+                }
+                int applied = 0;
+                for (int i = 0; i < maxWanted; i++) {
+                    ItemStack src = findUpgradeStack(player);
+                    if (src.isEmpty() || !sbBe.tryUpgrade(1)) {
+                        break;
+                    }
+                    src.shrink(1);
+                    applied++;
+                }
+                if (applied > 0) {
+                    player.getInventory().setChanged();
+                    player.containerMenu.broadcastChanges();
+                    player.inventoryMenu.broadcastChanges();
+                    logForPos(level, pos, DeadlockIssue.Severity.INFO, "UPGRADE",
+                            String.format(Locale.ROOT, "Storage Bus (%d,%d,%d) +%d upgrade(s)", pos.getX(), pos.getY(), pos.getZ(), applied));
+                }
+                PacketDistributor.sendToPlayer(player, buildSnapshot(level, pos));
+            }
+            case "RETRIEVE_UPGRADE" -> {
+                boolean all = "ALL".equalsIgnoreCase(payload.extra());
+                int removed = sbBe.removeUpgrades(all ? PortAttributes.MAX_LEVEL : 1);
+                if (removed > 0) {
+                    ItemStack refund = new ItemStack(ModItems.STORAGE_BUS_UPGRADE.get(), removed);
+                    if (!player.getInventory().add(refund)) {
+                        player.drop(refund, false);
+                    }
+                    player.getInventory().setChanged();
+                    player.containerMenu.broadcastChanges();
+                    player.inventoryMenu.broadcastChanges();
+                    logForPos(level, pos, DeadlockIssue.Severity.INFO, "UPGRADE",
+                            String.format(Locale.ROOT, "Retrieved %d upgrade(s) from Storage Bus (%d,%d,%d)", removed, pos.getX(), pos.getY(), pos.getZ()));
+                }
+                PacketDistributor.sendToPlayer(player, buildSnapshot(level, pos));
+            }
+            case "CLEAR_NETWORK_LOG" -> {
+                String worldKey = level.dimension().location().toString();
+                Set<PipePos> members = EasyPipeNeoForge.NETWORK_MANAGER.getNetworkMembers(
+                        worldKey, Mc1211Converters.toPipePos(pos), new Mc1211WorldPort(level));
+                String logKey = computeNetworkLogKey(worldKey, members, Mc1211Converters.toPipePos(pos));
+                LOG_MANAGER.clear(logKey);
+                LOG_MANAGER.log(logKey, DeadlockIssue.Severity.INFO, "SYSTEM", "Log cleared by " + player.getName().getString());
+                PacketDistributor.sendToPlayer(player, buildSnapshot(level, pos));
+            }
+            default -> {
+            }
+        }
+    }
+
+    private static ItemStack findConfiguredFilterCard(ServerPlayer player) {
+        for (int i = 0; i < player.getInventory().items.size(); i++) {
+            ItemStack st = player.getInventory().items.get(i);
+            if (!st.isEmpty() && st.is(ModItems.FILTER_CARD.get()) && st.get(ModDataComponents.FILTER_DATA.get()) != null) {
+                return st;
+            }
+        }
+        for (int i = 0; i < player.getInventory().offhand.size(); i++) {
+            ItemStack st = player.getInventory().offhand.get(i);
+            if (!st.isEmpty() && st.is(ModItems.FILTER_CARD.get()) && st.get(ModDataComponents.FILTER_DATA.get()) != null) {
+                return st;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
     private static void applyBusMode(ServerLevel level, BlockPos pos, PipeBlockEntity be, PipeDir face, FaceState mode) {
         be.setFaceState(face, mode);
         level.setBlock(
@@ -839,8 +1096,80 @@ public final class ModNetwork {
         PacketDistributor.sendToServer(new PipeActionPayload("RETRIEVE_UPGRADE", pos, face != null ? face.name() : "", all ? "ALL" : "ONE"));
     }
 
+    public static void sendCycleRedstoneMode(BlockPos pos) {
+        PacketDistributor.sendToServer(new PipeActionPayload("CYCLE_REDSTONE_MODE", pos, "", ""));
+    }
+
+    public static void sendInstallFilterFromInventory(BlockPos pos) {
+        PacketDistributor.sendToServer(new PipeActionPayload("INSTALL_FILTER_FROM_INVENTORY", pos, "", ""));
+    }
+
+    public static void sendEjectFilterCard(BlockPos pos) {
+        PacketDistributor.sendToServer(new PipeActionPayload("EJECT_FILTER_CARD", pos, "", ""));
+    }
+
     public static void sendClearNetworkLog(BlockPos pos) {
         PacketDistributor.sendToServer(new PipeActionPayload("CLEAR_NETWORK_LOG", pos, "", ""));
+    }
+
+    public record FilterCommitPayload(boolean mainHand, FilterCardData data) implements CustomPacketPayload {
+        public static final Type<FilterCommitPayload> TYPE =
+                new Type<>(ResourceLocation.fromNamespaceAndPath(ModInfo.MOD_ID, "commit_filter_card"));
+        public static final StreamCodec<FriendlyByteBuf, FilterCommitPayload> STREAM_CODEC =
+                StreamCodec.of(
+                        (buf, p) -> {
+                            buf.writeBoolean(p.mainHand);
+                            ModDataComponents.FILTER_STREAM_CODEC.encode(buf, p.data);
+                        },
+                        buf -> new FilterCommitPayload(
+                                buf.readBoolean(),
+                                ModDataComponents.FILTER_STREAM_CODEC.decode(buf)
+                        )
+                );
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    private static void handleCommitFilterCard(FilterCommitPayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (!(context.player() instanceof ServerPlayer player)) {
+                return;
+            }
+            InteractionHand hand = payload.mainHand() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+            ItemStack held = player.getItemInHand(hand);
+            if (held.is(ModItems.EMPTY_FILTER.get())) {
+                held.shrink(1);
+                ItemStack card = new ItemStack(ModItems.FILTER_CARD.get(), 1);
+                card.set(ModDataComponents.FILTER_DATA.get(), payload.data());
+                if (!player.getInventory().add(card)) {
+                    player.drop(card, false);
+                }
+                playCardTing(player);
+                player.displayClientMessage(Component.literal("§aCreated Filter Card: §f" + payload.data().name()), true);
+            } else if (held.is(ModItems.FILTER_CARD.get())) {
+                held.set(ModDataComponents.FILTER_DATA.get(), payload.data());
+                playCardTing(player);
+                player.displayClientMessage(Component.literal("§bUpdated Filter Card: §f" + payload.data().name()), true);
+            }
+            player.getInventory().setChanged();
+            player.containerMenu.broadcastChanges();
+            player.inventoryMenu.broadcastChanges();
+        });
+    }
+
+    private static void playCardTing(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.7F, 1.35F);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.9F, 1.5F);
+    }
+
+    public static void sendCommitFilterCard(InteractionHand hand, FilterCardData data) {
+        PacketDistributor.sendToServer(new FilterCommitPayload(hand == InteractionHand.MAIN_HAND, data));
     }
 
     public static void sendRefreshPreview(BlockPos pos) {

@@ -8,5 +8,8 @@
   "key.categories.easypipeproductcore": "EasyPipe Production Core",
   "key.easypipeproductcore.inspect": "Xem chỉ số Ống / Bus (+ Chuột phải)",
   "key.easypipeproductcore.inspect_network": "Xem toàn bộ mạng ống (+ phím Xem + Chuột phải)",
-  "key.easypipeproductcore.toggle_bus": "Đổi chế độ Storage Bus (+ Chuột phải)"
+  "key.easypipeproductcore.toggle_bus": "Đổi chế độ Storage Bus (+ Chuột phải)",
+  "item.easypipeproductcore.empty_filter": "Thẻ Lọc Trống",
+  "item.easypipeproductcore.filter_card": "Thẻ Lọc",
+  "block.easypipeproductcore.storage_bus": "Storage Bus"
 }

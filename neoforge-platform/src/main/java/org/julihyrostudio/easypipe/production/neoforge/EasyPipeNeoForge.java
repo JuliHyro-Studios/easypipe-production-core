@@ -14,6 +14,7 @@ import org.julihyrostudio.easypipe.production.neoforge.network.ModNetwork;
 import org.julihyrostudio.easypipe.production.neoforge.registry.ModBlockEntities;
 import org.julihyrostudio.easypipe.production.neoforge.registry.ModBlocks;
 import org.julihyrostudio.easypipe.production.neoforge.registry.ModCreativeTabs;
+import org.julihyrostudio.easypipe.production.neoforge.registry.ModDataComponents;
 import org.julihyrostudio.easypipe.production.neoforge.registry.ModItems;
 import org.julihyrostudio.easypipe.production.neoforge.server.ServerTickHandler;
 import org.julihyrostudio.easypipe.production.shared.network.PipeNetworkManager;
@@ -33,6 +34,7 @@ public final class EasyPipeNeoForge {
         EasyPipeApi.registerDistributionPolicy(new EvenSplitPolicy());
 
         ModBlocks.BLOCKS.register(modEventBus);
+        ModDataComponents.DATA_COMPONENTS.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
         ModBlockEntities.BLOCK_ENTITIES.register(modEventBus);
         ModCreativeTabs.TABS.register(modEventBus);

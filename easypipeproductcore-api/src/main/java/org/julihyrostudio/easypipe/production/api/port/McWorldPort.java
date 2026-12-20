@@ -24,6 +24,14 @@ public interface McWorldPort {
 
     PortAttributes getPortAttributes(PipePos pos, PipeDir dir);
 
+    default boolean isPortActive(PipePos pos, PipeDir dir) {
+        return true;
+    }
+
+    default boolean acceptsItem(PipePos pos, PipeDir dir, PipeItemStack stack) {
+        return true;
+    }
+
     Optional<ItemContainerPort> resolveContainer(PipePos containerPos, PipeDir accessFace);
 
     void dropItem(PipePos pos, PipeItemStack stack);

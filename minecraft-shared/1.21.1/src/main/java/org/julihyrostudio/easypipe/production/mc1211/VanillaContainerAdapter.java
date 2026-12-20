@@ -14,6 +14,7 @@ import org.julihyrostudio.easypipe.production.api.port.ContainerPortAdapter;
 import org.julihyrostudio.easypipe.production.api.port.ItemContainerPort;
 
 import java.util.Optional;
+import java.util.function.Predicate;
 
 public final class VanillaContainerAdapter implements ContainerPortAdapter {
     @Override
@@ -158,6 +159,11 @@ public final class VanillaContainerAdapter implements ContainerPortAdapter {
 
         @Override
         public PipeItemStack extract(int maxAmount, boolean simulate) {
+            return extractMatching(maxAmount, simulate, null);
+        }
+
+        @Override
+        public PipeItemStack extractMatching(int maxAmount, boolean simulate, Predicate<PipeItemStack> filter) {
             if (maxAmount <= 0) {
                 return PipeItemStack.EMPTY;
             }
@@ -168,6 +174,9 @@ public final class VanillaContainerAdapter implements ContainerPortAdapter {
                 }
                 int move = Math.min(maxAmount, existing.getCount());
                 PipeItemStack result = Mc1211Converters.toPipeStack(existing).withCount(move);
+                if (filter != null && !filter.test(result)) {
+                    continue;
+                }
                 if (!simulate) {
                     container.removeItem(slot, move);
                     container.setChanged();

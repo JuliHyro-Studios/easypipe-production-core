@@ -8,5 +8,8 @@
   "key.categories.easypipeproductcore": "EasyPipe Production Core",
   "key.easypipeproductcore.inspect": "Inspect Pipe / Bus (+ Right-Click)",
   "key.easypipeproductcore.inspect_network": "Network Inspect Modifier (+ Inspect + Right-Click)",
-  "key.easypipeproductcore.toggle_bus": "Toggle Storage Bus Mode (+ Right-Click)"
+  "key.easypipeproductcore.toggle_bus": "Toggle Storage Bus Mode (+ Right-Click)",
+  "item.easypipeproductcore.empty_filter": "Empty Filter",
+  "item.easypipeproductcore.filter_card": "Filter Card",
+  "block.easypipeproductcore.storage_bus": "Storage Bus"
 }

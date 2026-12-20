@@ -21,7 +21,10 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.IRON_PIPE.get());
                         output.accept(ModItems.GOLD_PIPE.get());
                         output.accept(ModItems.DIAMOND_PIPE.get());
+                        output.accept(ModItems.STORAGE_BUS.get());
                         output.accept(ModItems.STORAGE_BUS_UPGRADE.get());
+                        output.accept(ModItems.EMPTY_FILTER.get());
+                        output.accept(ModItems.FILTER_CARD.get());
                     })
                     .build()
     );

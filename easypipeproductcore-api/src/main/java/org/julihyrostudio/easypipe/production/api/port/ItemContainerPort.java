@@ -2,6 +2,8 @@ package org.julihyrostudio.easypipe.production.api.port;
 
 import org.julihyrostudio.easypipe.production.api.model.PipeItemStack;
 
+import java.util.function.Predicate;
+
 public interface ItemContainerPort {
     int slotCount();
 
@@ -14,4 +16,12 @@ public interface ItemContainerPort {
     PipeItemStack insert(PipeItemStack stack, boolean simulate);
 
     PipeItemStack extract(int maxAmount, boolean simulate);
+
+    default PipeItemStack extractMatching(int maxAmount, boolean simulate, Predicate<PipeItemStack> filter) {
+        PipeItemStack peek = extract(maxAmount, true);
+        if (peek.isEmpty() || (filter != null && !filter.test(peek))) {
+            return PipeItemStack.EMPTY;
+        }
+        return simulate ? peek : extract(maxAmount, false);
+    }
 }

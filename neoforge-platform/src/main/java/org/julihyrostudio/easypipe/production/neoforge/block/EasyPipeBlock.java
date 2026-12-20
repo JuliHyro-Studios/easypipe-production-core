@@ -35,7 +35,6 @@ import org.julihyrostudio.easypipe.production.neoforge.EasyPipeNeoForge;
 import org.julihyrostudio.easypipe.production.neoforge.network.ModNetwork;
 import org.julihyrostudio.easypipe.production.neoforge.registry.ModItems;
 import org.julihyrostudio.easypipe.production.shared.hitbox.PipeHitboxResolver;
-import org.julihyrostudio.easypipe.production.shared.registry.ContainerPortResolver;
 
 import java.util.EnumMap;
 import java.util.List;
@@ -173,10 +172,12 @@ public final class EasyPipeBlock extends Block implements EntityBlock {
             FaceState existing = be.getFaceState(dir);
             FaceState desired;
 
-            if (level.getBlockEntity(neighborPos) instanceof PipeBlockEntity) {
+            Block neighborBlock = level.getBlockState(neighborPos).getBlock();
+            if (neighborBlock instanceof EasyPipeBlock
+                    || neighborBlock instanceof StorageBusBlock
+                    || level.getBlockEntity(neighborPos) instanceof PipeBlockEntity
+                    || level.getBlockEntity(neighborPos) instanceof StorageBusBlockEntity) {
                 desired = FaceState.PIPE;
-            } else if (ContainerPortResolver.resolve(level, Mc1211Converters.toPipePos(neighborPos), dir.opposite()).isPresent()) {
-                desired = existing.isContainerBus() ? existing : FaceState.EXPORT;
             } else {
                 desired = FaceState.NONE;
             }
