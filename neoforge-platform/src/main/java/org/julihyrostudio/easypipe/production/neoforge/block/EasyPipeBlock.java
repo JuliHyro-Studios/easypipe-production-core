@@ -172,11 +172,14 @@ public final class EasyPipeBlock extends Block implements EntityBlock {
             FaceState existing = be.getFaceState(dir);
             FaceState desired;
 
-            Block neighborBlock = level.getBlockState(neighborPos).getBlock();
+            BlockState neighborState = level.getBlockState(neighborPos);
+            Block neighborBlock = neighborState.getBlock();
+            boolean connectStorageBus = neighborBlock instanceof StorageBusBlock
+                    && neighborState.hasProperty(StorageBusBlock.FACING)
+                    && neighborState.getValue(StorageBusBlock.FACING) != mcDir.getOpposite();
             if (neighborBlock instanceof EasyPipeBlock
-                    || neighborBlock instanceof StorageBusBlock
-                    || level.getBlockEntity(neighborPos) instanceof PipeBlockEntity
-                    || level.getBlockEntity(neighborPos) instanceof StorageBusBlockEntity) {
+                    || connectStorageBus
+                    || level.getBlockEntity(neighborPos) instanceof PipeBlockEntity) {
                 desired = FaceState.PIPE;
             } else {
                 desired = FaceState.NONE;
